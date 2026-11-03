@@ -809,7 +809,7 @@ const opts = [
   {tab: "Pix", val: fmt(pix), badge: desc > 0 ? `${desc}% de desconto` : "", solid: true,
    txt: "À vista, na assinatura do contrato."},
   {tab: `${P.parcelasSemJuros}× sem juros`, times: P.parcelasSemJuros, val: fmt(Math.ceil(P.valor / P.parcelasSemJuros)), badge: "Sem juros", /* parcela arredondada para cima: sem centavos */
-   txt: `${P.formaSemJuros === "boleto" ? "Via boleto mensal" : "Parcelado no cartão"}, total de R$ ${fmt(P.valor)}.`},
+   txt: `${({boleto: "Via boleto mensal", ambos: "Via boleto ou cartão"})[P.formaSemJuros] || "Parcelado no cartão"}, total de R$ ${fmt(P.valor)}.`},
   {tab: `Até ${P.parcelasMax}×`, val: fmt(P.valor), badge: `Em até ${P.parcelasMax}x`,
    txt: "Parcelado no cartão, com taxas da operadora."}
 ];

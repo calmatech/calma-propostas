@@ -365,9 +365,10 @@ function CalmaForm({ d, set, library }: { d: CalmaV1; set: (p: Partial<CalmaV1>)
           <Field label="Parcelas sem juros">
             <div className="inline" style={{ flexWrap: "nowrap", gap: 8 }}>
               <input type="number" min={1} value={d.parcelasSemJuros} onChange={(e) => set({ parcelasSemJuros: num(e.target.value) || 1 })} style={{ width: 72, flex: "none" }} />
-              <select value={d.formaSemJuros ?? "cartao"} onChange={(e) => set({ formaSemJuros: e.target.value as "cartao" | "boleto" })} aria-label="Forma de pagamento das parcelas sem juros">
+              <select value={d.formaSemJuros ?? "cartao"} onChange={(e) => set({ formaSemJuros: e.target.value as "cartao" | "boleto" | "ambos" })} aria-label="Forma de pagamento das parcelas sem juros">
                 <option value="cartao">no cartão</option>
                 <option value="boleto">via boleto mensal</option>
+                <option value="ambos">via boleto ou cartão</option>
               </select>
             </div>
           </Field>
