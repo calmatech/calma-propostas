@@ -171,8 +171,9 @@ a.cframe:hover,button.cframe:hover{transform:translateY(-4px);box-shadow:0 20px 
 
 /* faixa */
 .ticker{border-block:1px solid var(--line);overflow:hidden;padding:18px 0;white-space:nowrap}
-.ticker .track{display:inline-flex;gap:48px;animation:tick 38s linear infinite;font:400 clamp(26px,3.4vw,40px)/1 var(--serif)}
-.ticker span{display:inline-flex;align-items:center;gap:48px}
+/* faixa infinita: 2 metades idênticas (cada uma ≥ largura da tela); anda exatamente uma metade e recomeça sem emenda */
+.ticker .track{display:flex;width:max-content;animation:tick var(--dur,38s) linear infinite;font:400 clamp(26px,3.4vw,40px)/1 var(--serif);will-change:transform}
+.ticker span{display:inline-flex;align-items:center;gap:48px;padding-right:48px;flex:none}
 .ticker span::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--ink);opacity:.8}
 @keyframes tick{to{transform:translateX(-50%)}}
 
@@ -753,8 +754,24 @@ if (P.mostrarCases && lista.length) {
   $('.bar a[href="#cases"]')?.remove();
   $("[data-gallery]")?.remove();
 }
-const tk = (P.ticker || []).map(t => `<span>${t}</span>`).join("");
-$("[data-ticker]").innerHTML = tk + tk;
+/* faixa rolante: repete os itens até cobrir a tela e duplica (loop sem emenda, velocidade constante) */
+const tickItems = (P.ticker || []).filter(t => String(t).trim());
+const tickTrack = $("[data-ticker]");
+let tickW = 0;
+function buildTicker() {
+  if (!tickItems.length) { $(".ticker")?.remove(); return; }
+  if (tickW === innerWidth) return; // só refaz se a largura da tela mudou
+  tickW = innerWidth;
+  const one = tickItems.map(t => `<span>${t}</span>`).join("");
+  tickTrack.innerHTML = one;
+  const w1 = tickTrack.scrollWidth || 1;
+  const reps = Math.max(1, Math.ceil(innerWidth / w1));
+  tickTrack.innerHTML = one.repeat(reps * 2);
+  tickTrack.style.setProperty("--dur", (w1 * reps / 45).toFixed(2) + "s"); // ~45px por segundo
+}
+buildTicker();
+document.fonts?.ready.then(() => { tickW = 0; buildTicker(); });
+addEventListener("resize", buildTicker);
 $(".hero h1").setAttribute("aria-label", `Olá, ${P.cliente}, temos uma proposta pra você.`);
 
 const single = P.grupos.length === 1;
