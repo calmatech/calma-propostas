@@ -29,6 +29,7 @@ export type CalmaV1 = {
   valor: number; // valor cheio (cartão)
   valorPix?: number; // à vista no Pix; o selo de desconto é calculado
   parcelasSemJuros: number;
+  formaSemJuros: "cartao" | "boleto"; // como são pagas as parcelas sem juros
   parcelasMax: number;
   dominio: number;
   mostrarCloud: boolean; // false = projeto sem site: esconde a seção Calma Cloud
@@ -90,6 +91,7 @@ export const calmaV1Defaults: CalmaV1 = {
   valor: 5550,
   valorPix: 4990,
   parcelasSemJuros: 2,
+  formaSemJuros: "cartao",
   parcelasMax: 12,
   dominio: 40,
   mostrarCloud: true,

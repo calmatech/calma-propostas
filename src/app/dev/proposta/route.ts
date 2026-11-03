@@ -7,6 +7,7 @@ export async function GET(req: Request) {
   const q = new URL(req.url).searchParams;
   const data: Record<string, unknown> = { cliente: q.get("cliente") ?? "Cliente Teste" };
   if (q.get("semCloud") === "1") data.mostrarCloud = false;
+  if (q.get("boleto") === "1") data.formaSemJuros = "boleto";
   if (q.get("cases") === "1") {
     const img = (n: number) => (n % 2 ? "/assets/vivi-tavares.jpg" : "/assets/giovanni-fonseca.jpg");
     data.mostrarCases = true;
