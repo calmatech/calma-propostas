@@ -394,7 +394,7 @@ function CalmaForm({ d, set, library }: { d: CalmaV1; set: (p: Partial<CalmaV1>)
           </Field>
           <Field
             label="Total no parcelado (R$)"
-            hint={d.valorParcelado ? `Mostra ${d.parcelasMax}x R$ ${Math.ceil(d.valorParcelado / (d.parcelasMax || 1)).toLocaleString("pt-BR")} no card.` : "Com as taxas já somadas. Vazio = mostra o valor cheio, “com taxas da operadora”."}
+            hint={d.valorParcelado ? `Mostra ${d.parcelasMax}x R$ ${Math.ceil(d.valorParcelado / (d.parcelasMax || 1)).toLocaleString("pt-BR")} no card, sem desconto extra.` : "Com taxas e desconto já calculados (o desconto especial não é aplicado de novo). Vazio = mostra o valor cheio, “com taxas da operadora”."}
           >
             <input inputMode="decimal" value={d.valorParcelado ? String(d.valorParcelado) : ""} onChange={(e) => set({ valorParcelado: e.target.value === "" ? 0 : num(e.target.value) })} />
           </Field>

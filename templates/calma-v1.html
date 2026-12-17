@@ -834,14 +834,15 @@ const pix = comDesc(pix0), cheio = comDesc(P.valor);
 const desc = Math.round((1 - pix / cheio) * 100);
 const sj = P.parcelasSemJuros, pm = P.parcelasMax;
 /* parcelado com valor próprio (já com as taxas): mostra dividido em parcelas */
-const vp0 = +P.valorParcelado || 0, vp = comDesc(vp0);
+/* esse total já vem calculado no painel (com taxas e desconto): não aplica o desconto de novo nem mostra riscado */
+const vp = +P.valorParcelado || 0;
 const all = [
   {id: "pix", tab: "Pix", val: fmt(pix), was: pix0, badge: desc > 0 ? `${desc}% de desconto` : "", solid: true,
    txt: "À vista, na assinatura do contrato."},
   {id: "semjuros", tab: `${sj}× sem juros`, times: sj, val: fmt(Math.ceil(cheio / sj)), was: Math.ceil(P.valor / sj), badge: "Sem juros", /* parcela arredondada para cima: sem centavos */
    txt: `${({boleto: "Via boleto mensal", ambos: "Via boleto ou cartão"})[P.formaSemJuros] || "Parcelado no cartão"}, total de R$ ${fmt(cheio)}.`},
-  vp0 > 0
-    ? {id: "parcelado", tab: `${pm}× no cartão`, times: pm, val: fmt(Math.ceil(vp / pm)), was: Math.ceil(vp0 / pm), badge: "Parcelado",
+  vp > 0
+    ? {id: "parcelado", tab: `${pm}× no cartão`, times: pm, val: fmt(Math.ceil(vp / pm)), badge: "Parcelado",
        txt: `Parcelado no cartão, total de R$ ${fmt(vp)}.`}
     : {id: "parcelado", tab: `Até ${pm}×`, val: fmt(cheio), was: P.valor, badge: `Em até ${pm}x`,
        txt: "Parcelado no cartão, com taxas da operadora."}
@@ -857,7 +858,8 @@ function show(i, anim) {
   const o = opts[i];
   seg.querySelectorAll("button").forEach(b => b.setAttribute("aria-selected", b.dataset.i == i));
   $("#paytimes").innerHTML = o.times ? `${o.times}<i>x</i>` : ""; $("#tot").textContent = o.val; $("#paydesc").textContent = o.txt;
-  $("#paywas").innerHTML = dv > 0 ? `${o.times ? `${o.times}<i>x</i> ` : ""}R$ ${fmt(o.was)}` : "";
+  $("#paywas").innerHTML = dv > 0 && o.was ? `${o.times ? `${o.times}<i>x</i> ` : ""}R$ ${fmt(o.was)}` : "";
+  $("#paywas").style.visibility = dv > 0 && !o.was ? "hidden" : ""; if (dv > 0 && !o.was) $("#paywas").innerHTML = "&nbsp;"; /* mantém a altura do card entre as abas */
   fitTotal();
   badge.textContent = o.badge; badge.classList.toggle("solid", !!o.solid);
   if (anim) [view, badge].forEach(el => { el.classList.remove("swap"); void el.offsetWidth; el.classList.add("swap"); });
