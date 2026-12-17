@@ -264,8 +264,11 @@ a.cframe:hover,button.cframe:hover{transform:translateY(-4px);box-shadow:0 20px 
 .paycard .badge:empty{display:none}
 .paycard{container-type:inline-size}
 .paycard .promo{left:auto;right:clamp(26px,3.4vw,44px);background:var(--tint)}
-/* card estreito (celular): a tag não cabe ao lado do selo; desce para a linha do valor riscado */
-@container (max-width:460px){.paycard .promo{position:static;transform:none;float:right;font-size:13px;padding:8px 12px;border-radius:10px;margin:-6px 0 0 12px}}
+/* card estreito: selo e tag continuam no topo, alinhados, só que menores para caberem lado a lado */
+@container (max-width:520px){.paycard .badge{font-size:13px;padding:9px 12px;border-radius:10px;left:18px}.paycard .promo{left:auto;right:18px}}
+@container (max-width:340px){.paycard .badge{font-size:12px;padding:8px 10px;left:14px}.paycard .promo{left:auto;right:14px}}
+/* se mesmo assim não couber ao lado do selo (tela muito estreita ou nome longo), desce para a linha do valor riscado */
+.paycard.promo-in .promo{position:static;transform:none;float:right;margin:-4px 0 0 12px}
 /* desconto de campanha: valor original riscado acima do valor final */
 .was{font:400 clamp(22px,2.2vw,28px)/1 var(--serif);color:var(--muted);text-decoration:line-through;text-decoration-thickness:1px;margin:0 0 clamp(10px,1.2vw,14px);white-space:nowrap}
 .was:empty{display:none}
@@ -868,8 +871,20 @@ function fitTotal() {
   const over = t.scrollWidth / t.clientWidth;
   if (over > 1) t.style.fontSize = (parseFloat(getComputedStyle(t).fontSize) / over) + "px";
 }
+/* tag promocional no topo, alinhada ao selo; se encostar no selo de alguma aba, desce para dentro do card */
+function fitPromo() {
+  const card = $(".paycard"), promo = $("#paypromo");
+  if (!promo.textContent) return;
+  card.classList.remove("promo-in");
+  const keep = badge.textContent;
+  const right = Math.max(...opts.map(o => { badge.textContent = o.badge; return o.badge ? badge.getBoundingClientRect().right : 0; }));
+  badge.textContent = keep;
+  card.classList.toggle("promo-in", promo.getBoundingClientRect().left < right + 8);
+}
+addEventListener("resize", fitPromo);
 addEventListener("resize", fitTotal);
 show(Math.max(0, opts.findIndex(o => o.id === P.abaPagamento)));
+fitPromo(); document.fonts?.ready.then(fitPromo);
 
 /* manifesto que acende */
 const m = $("#manif");
