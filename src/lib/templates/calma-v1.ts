@@ -31,7 +31,17 @@ export type CalmaV1 = {
   parcelasSemJuros: number;
   formaSemJuros: "cartao" | "boleto" | "ambos"; // como são pagas as parcelas sem juros
   parcelasMax: number;
+  mostrarPix: boolean; // formas de pagamento listadas no card
+  mostrarSemJuros: boolean;
+  mostrarParcelado: boolean;
+  abaPagamento: "pix" | "semjuros" | "parcelado"; // aba que abre selecionada
+  valorParcelado: number; // total no parcelado do cartão, já com taxas; 0 = mostra o valor cheio sem dividir
+  descontoNome: string; // ex.: "Promocional Indicação" (vira a tag do card)
+  descontoTipo: "pct" | "valor"; // % ou R$ sobre o total
+  descontoValor: number; // 0 = sem desconto
   dominio: number;
+  dominioIncluso: boolean; // domínio pago pela Calma: mostra "Incluso"
+  cicloCloud: "anual" | "mensal"; // período que abre selecionado na Calma Cloud
   mostrarCloud: boolean; // false = projeto sem site: esconde a seção Calma Cloud
   // [nome, R$/mês no plano anual, descrição, R$/mês no plano mensal]
   planos: [string, number, string, number?][];
@@ -93,7 +103,17 @@ export const calmaV1Defaults: CalmaV1 = {
   parcelasSemJuros: 2,
   formaSemJuros: "cartao",
   parcelasMax: 12,
+  mostrarPix: true,
+  mostrarSemJuros: true,
+  mostrarParcelado: true,
+  abaPagamento: "pix",
+  valorParcelado: 0,
+  descontoNome: "",
+  descontoTipo: "pct",
+  descontoValor: 0,
   dominio: 40,
+  dominioIncluso: false,
+  cicloCloud: "anual",
   mostrarCloud: true,
   planos: [
     ["Básica", 90, "Para sites institucionais e páginas simples.", 139],

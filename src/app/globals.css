@@ -42,8 +42,8 @@ main.wrap { padding-top: 36px; padding-bottom: 80px; }
 .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 @media (max-width: 720px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
 
-label.f { display: block; }
-label.f > span { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+label.f, div.f { display: block; }
+label.f > span, div.f > span { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
 input, textarea, select { width: 100%; font: 400 15px var(--sans); color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
 textarea { min-height: 90px; resize: vertical; line-height: 1.5; }
 input:focus, textarea:focus, select:focus { outline: 2px solid var(--ink); outline-offset: -1px; }

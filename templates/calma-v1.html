@@ -262,12 +262,21 @@ a.cframe:hover,button.cframe:hover{transform:translateY(-4px);box-shadow:0 20px 
 .paycard .badge{position:absolute;top:0;left:clamp(26px,3.4vw,44px);transform:translateY(-50%);font:500 15px/1 var(--sans);padding:11px 16px;border-radius:12px;border:1px solid var(--ink);background:var(--card);color:var(--ink);white-space:nowrap}
 .paycard .badge.solid{background:var(--ink);color:var(--paper)}
 .paycard .badge:empty{display:none}
+.paycard{container-type:inline-size}
+.paycard .promo{left:auto;right:clamp(26px,3.4vw,44px);background:var(--tint)}
+/* card estreito (celular): a tag não cabe ao lado do selo; desce para a linha do valor riscado */
+@container (max-width:460px){.paycard .promo{position:static;transform:none;float:right;font-size:13px;padding:8px 12px;border-radius:10px;margin:-6px 0 0 12px}}
+/* desconto de campanha: valor original riscado acima do valor final */
+.was{font:400 clamp(22px,2.2vw,28px)/1 var(--serif);color:var(--muted);text-decoration:line-through;text-decoration-thickness:1px;margin:0 0 clamp(10px,1.2vw,14px);white-space:nowrap}
+.was:empty{display:none}
+.was i{font-style:normal;font-size:.8em}
 .total{display:flex;align-items:flex-start;font:400 clamp(84px,10vw,144px)/.85 var(--serif);letter-spacing:-.035em;margin:0 0 clamp(32px,3.4vw,44px);white-space:nowrap}
 .total small{font-size:.36em;line-height:1;letter-spacing:0;margin:var(--rs-top,.02em) .16em 0 0}
 .total .times{margin-right:.3em}
 .total .times i{font-style:normal;font-size:.6em;letter-spacing:0}
 .total .times:empty{display:none}
 .paydesc{margin:0 0 clamp(20px,2.4vw,28px);font-size:16px;line-height:1.65;min-height:3.3em} /* sempre 2 linhas: o card não muda de altura ao trocar a opção */
+.paycard.one .paydesc{min-height:0;margin-bottom:0} /* forma única: sem seletor, sem espaço reservado */
 .paycard .swap{animation:swap .45s var(--ease)}
 .seg{display:flex;gap:4px;border-top:1px solid var(--line);padding-top:clamp(18px,2vw,24px)}
 .seg button{flex:1;font:500 15px var(--sans);color:var(--muted);background:transparent;border:0;border-radius:999px;padding:13px 10px;cursor:pointer;transition:background .3s,color .3s;white-space:nowrap}
@@ -518,7 +527,9 @@ a.cframe:hover,button.cframe:hover{transform:translateY(-4px);box-shadow:0 20px 
     </div>
     <div class="paycard rv" style="--d:.15s">
       <span class="badge" id="paybadge"></span>
+      <span class="badge promo" id="paypromo"></span>
       <div aria-live="polite" id="payview">
+        <p class="was" id="paywas"></p>
         <div class="total"><span class="times" id="paytimes"></span><small>R$</small><span id="tot"></span></div>
         <p class="paydesc" id="paydesc"></p>
       </div>
@@ -543,7 +554,7 @@ a.cframe:hover,button.cframe:hover{transform:translateY(-4px);box-shadow:0 20px 
         <p class="ex">seunome.com.br</p>
         <dl>
           <dt>De quem é</dt><dd>Seu. Fica registrado no seu nome, no Registro.br, e continua seu mesmo se um dia você trocar de fornecedor.</dd>
-          <dt>Quanto custa</dt><dd>Cerca de R$ <span data-c="dominio"></span> por ano, pagos direto ao Registro.br.</dd>
+          <dt>Quanto custa</dt><dd data-dominio-preco>Cerca de R$ <span data-c="dominio"></span> por ano, pagos direto ao Registro.br.</dd>
         </dl>
       </div>
       <div class="piece rv" style="--d:.12s">
@@ -570,9 +581,9 @@ a.cframe:hover,button.cframe:hover{transform:translateY(-4px);box-shadow:0 20px 
     <p class="house rv">A Calma Cloud cuida do terreno e da casa. <em>Você só precisa ser dono do endereço.</em></p>
     <div class="billing rv" role="tablist" aria-label="Cobrança da Calma Cloud" data-billing hidden>
       <button type="button" role="tab" data-cycle="mensal" aria-selected="false">Mensal</button>
-      <button type="button" role="tab" data-cycle="anual" aria-selected="true">Anual</button>
+      <button type="button" role="tab" data-cycle="anual" aria-selected="false">Anual</button>
     </div>
-    <div class="plans" data-plans data-cycle="anual"></div>
+    <div class="plans" data-plans></div>
     <p class="small muted rv" style="margin-top:24px">A mensalidade começa quando o site vai ao ar.</p>
   </div>
 </section>
@@ -627,6 +638,11 @@ const nEtapas = P.etapas.length, nTxt = NUM[nEtapas] || String(nEtapas);
 $("[data-steps-title]").innerHTML = rich(P.etapasTitulo).replace(/\{n\}/g, (m, i) => i === 0 ? nTxt[0].toUpperCase() + nTxt.slice(1) : nTxt);
 $("#steps").style.setProperty("--n", Math.max(1, Math.min(nEtapas, 6)));
 if (!P.validade) $("[data-validade-line]")?.remove();
+/* domínio incluso na proposta: troca o preço pelo aviso e tira o domínio do "Fica de fora" */
+if (P.dominioIncluso) {
+  const dd = $("[data-dominio-preco]"); if (dd) dd.textContent = "Incluso nesta proposta. A gente registra no seu nome.";
+  P.naoInclui = (P.naoInclui || []).filter(t => !/dom[ií]nio/i.test(t));
+}
 
 /* cases (da biblioteca): grupos por categoria, 2 quadros por projeto */
 const lista = Array.isArray(P.casesLista) ? P.casesLista : [];
@@ -779,6 +795,7 @@ $("[data-groups]").classList.toggle("single", single);
 $("[data-groups]").innerHTML = P.grupos.map((g, i) =>
   `<div class="card rv" style="--d:${i * .12}s">${single ? "" : `<span class="ix">${String(i + 1).padStart(2, "0")}</span>`}<h3>${g[0]}</h3><ul>${g[1].map(t => `<li>${t}</li>`).join("")}</ul></div>`).join("");
 $("[data-list]").innerHTML = P.naoInclui.map(t => `<li>${t}</li>`).join("");
+if (!P.naoInclui.length) $(".outside")?.remove();
 $("#steps").insertAdjacentHTML("beforeend", P.etapas.map((s, i) =>
   `<div class="step rv" style="--d:${.2 + i * .25}s"><span class="n">${i + 1}</span><h3>${s[0]}</h3><p>${s[1]}</p></div>`).join(""));
 /* planos: p = [nome, R$/mês no anual, descrição, R$/mês no mensal] (só se a seção Calma Cloud existir) */
@@ -792,6 +809,10 @@ if ($("[data-plans]")) {
       (hasMonthly ? `<p class="bill y">${yNote}</p><p class="bill m">Cobrado mês a mês.</p>` : "") + `</div>`;
   }).join("");
   const billing = $("[data-billing]");
+  /* período que abre selecionado (definido no painel) */
+  const ciclo = hasMonthly && P.cicloCloud === "mensal" ? "mensal" : "anual";
+  $("[data-plans]").dataset.cycle = ciclo;
+  billing.querySelectorAll("button").forEach(x => x.setAttribute("aria-selected", x.dataset.cycle === ciclo));
   if (hasMonthly) {
     billing.hidden = false;
     billing.addEventListener("click", e => {
@@ -803,27 +824,44 @@ if ($("[data-plans]")) {
 }
 
 /* pagamento: o valor grande muda conforme a opção */
-const pix = P.valorPix > 0 ? P.valorPix : P.valor;
-const desc = Math.round((1 - pix / P.valor) * 100);
-const opts = [
-  {tab: "Pix", val: fmt(pix), badge: desc > 0 ? `${desc}% de desconto` : "", solid: true,
+/* desconto de campanha (ex.: indicação): % ou R$ sobre o total, vale para todas as opções */
+const dv = +P.descontoValor || 0;
+const comDesc = v => dv > 0 ? Math.max(0, P.descontoTipo === "valor" ? v - dv : Math.round(v * (1 - dv / 100) * 100) / 100) : v;
+const pix0 = P.valorPix > 0 ? P.valorPix : P.valor;
+const pix = comDesc(pix0), cheio = comDesc(P.valor);
+const desc = Math.round((1 - pix / cheio) * 100);
+const sj = P.parcelasSemJuros, pm = P.parcelasMax;
+/* parcelado com valor próprio (já com as taxas): mostra dividido em parcelas */
+const vp0 = +P.valorParcelado || 0, vp = comDesc(vp0);
+const all = [
+  {id: "pix", tab: "Pix", val: fmt(pix), was: pix0, badge: desc > 0 ? `${desc}% de desconto` : "", solid: true,
    txt: "À vista, na assinatura do contrato."},
-  {tab: `${P.parcelasSemJuros}× sem juros`, times: P.parcelasSemJuros, val: fmt(Math.ceil(P.valor / P.parcelasSemJuros)), badge: "Sem juros", /* parcela arredondada para cima: sem centavos */
-   txt: `${({boleto: "Via boleto mensal", ambos: "Via boleto ou cartão"})[P.formaSemJuros] || "Parcelado no cartão"}, total de R$ ${fmt(P.valor)}.`},
-  {tab: `Até ${P.parcelasMax}×`, val: fmt(P.valor), badge: `Em até ${P.parcelasMax}x`,
-   txt: "Parcelado no cartão, com taxas da operadora."}
+  {id: "semjuros", tab: `${sj}× sem juros`, times: sj, val: fmt(Math.ceil(cheio / sj)), was: Math.ceil(P.valor / sj), badge: "Sem juros", /* parcela arredondada para cima: sem centavos */
+   txt: `${({boleto: "Via boleto mensal", ambos: "Via boleto ou cartão"})[P.formaSemJuros] || "Parcelado no cartão"}, total de R$ ${fmt(cheio)}.`},
+  vp0 > 0
+    ? {id: "parcelado", tab: `${pm}× no cartão`, times: pm, val: fmt(Math.ceil(vp / pm)), was: Math.ceil(vp0 / pm), badge: "Parcelado",
+       txt: `Parcelado no cartão, total de R$ ${fmt(vp)}.`}
+    : {id: "parcelado", tab: `Até ${pm}×`, val: fmt(cheio), was: P.valor, badge: `Em até ${pm}x`,
+       txt: "Parcelado no cartão, com taxas da operadora."}
 ];
+/* formas desligadas no painel não aparecem; com uma só, some o seletor */
+const ligada = {pix: P.mostrarPix !== false, semjuros: P.mostrarSemJuros !== false, parcelado: P.mostrarParcelado !== false};
+let opts = all.filter(o => ligada[o.id]);
+if (!opts.length) opts = all;
+if (dv > 0) $("#paypromo").textContent = (P.descontoNome || "").trim() || "Promocional";
 const seg = $("#seg"), view = $("#payview"), badge = $("#paybadge");
 seg.innerHTML = opts.map((o, i) => `<button role="tab" type="button" aria-selected="${i === 0}" data-i="${i}">${o.tab}</button>`).join("");
 function show(i, anim) {
   const o = opts[i];
   seg.querySelectorAll("button").forEach(b => b.setAttribute("aria-selected", b.dataset.i == i));
   $("#paytimes").innerHTML = o.times ? `${o.times}<i>x</i>` : ""; $("#tot").textContent = o.val; $("#paydesc").textContent = o.txt;
+  $("#paywas").innerHTML = dv > 0 ? `${o.times ? `${o.times}<i>x</i> ` : ""}R$ ${fmt(o.was)}` : "";
   fitTotal();
   badge.textContent = o.badge; badge.classList.toggle("solid", !!o.solid);
   if (anim) [view, badge].forEach(el => { el.classList.remove("swap"); void el.offsetWidth; el.classList.add("swap"); });
 }
 seg.addEventListener("click", e => { const b = e.target.closest("button"); if (b) show(+b.dataset.i, true); });
+if (opts.length < 2) { seg.remove(); $(".paycard").classList.add("one"); }
 /* se o valor (ex.: "2x R$ 2.775") não couber na largura do card, reduz só o necessário */
 function fitTotal() {
   const t = $(".total"); t.style.fontSize = "";
@@ -831,7 +869,7 @@ function fitTotal() {
   if (over > 1) t.style.fontSize = (parseFloat(getComputedStyle(t).fontSize) / over) + "px";
 }
 addEventListener("resize", fitTotal);
-show(0);
+show(Math.max(0, opts.findIndex(o => o.id === P.abaPagamento)));
 
 /* manifesto que acende */
 const m = $("#manif");

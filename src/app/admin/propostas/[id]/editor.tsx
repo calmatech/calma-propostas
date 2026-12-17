@@ -172,13 +172,15 @@ export function Editor({ id, template, initial, library }: { id: string; templat
   );
 }
 
-function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+function Field({ label, hint, children, group }: { label: string; hint?: string; children: React.ReactNode; group?: boolean }) {
+  // group: contém outros <label> (toggles), então não pode ser um <label>
+  const Tag = group ? "div" : "label";
   return (
-    <label className="f">
+    <Tag className="f">
       <span>{label}</span>
       {children}
       {hint && <div className="hint">{hint}</div>}
-    </label>
+    </Tag>
   );
 }
 
@@ -238,6 +240,24 @@ function Rows<T>({ items, onChange, empty, render, title }: { items: T[]; onChan
       </div>
     </div>
   );
+}
+
+// formas de pagamento do card: [id da aba, campo que liga/desliga, rótulo]
+const PAGAMENTOS: ["pix" | "semjuros" | "parcelado", "mostrarPix" | "mostrarSemJuros" | "mostrarParcelado", (d: CalmaV1) => string][] = [
+  ["pix", "mostrarPix", () => "Pix"],
+  ["semjuros", "mostrarSemJuros", (d) => `${d.parcelasSemJuros}x sem juros`],
+  ["parcelado", "mostrarParcelado", (d) => `Parcelado em até ${d.parcelasMax}x`],
+];
+// a aba escolhida, ou a primeira ligada se a escolhida foi desligada
+function abaInicial(d: CalmaV1) {
+  const ligadas = PAGAMENTOS.filter(([, k]) => d[k] !== false).map(([id]) => id);
+  return ligadas.includes(d.abaPagamento) ? d.abaPagamento : ligadas[0] ?? "pix";
+}
+
+// total com o desconto de campanha (mesma conta do card da proposta)
+function descontoTotal(d: CalmaV1) {
+  const v = d.descontoValor || 0;
+  return Math.max(0, d.descontoTipo === "valor" ? d.valor - v : Math.round(d.valor * (1 - v / 100) * 100) / 100);
 }
 
 function CalmaForm({ d, set, library }: { d: CalmaV1; set: (p: Partial<CalmaV1>) => void; library: CaseItem[] }) {
@@ -359,9 +379,6 @@ function CalmaForm({ d, set, library }: { d: CalmaV1; set: (p: Partial<CalmaV1>)
           </Field>
         </div>
         <div className="grid3">
-          <Field label="Domínio (R$ / ano)">
-            <input inputMode="decimal" value={String(d.dominio)} onChange={(e) => set({ dominio: num(e.target.value) })} />
-          </Field>
           <Field label="Parcelas sem juros">
             <div className="inline" style={{ flexWrap: "nowrap", gap: 8 }}>
               <input type="number" min={1} value={d.parcelasSemJuros} onChange={(e) => set({ parcelasSemJuros: num(e.target.value) || 1 })} style={{ width: 72, flex: "none" }} />
@@ -372,8 +389,63 @@ function CalmaForm({ d, set, library }: { d: CalmaV1; set: (p: Partial<CalmaV1>)
               </select>
             </div>
           </Field>
-          <Field label="Máximo de parcelas no cartão">
+          <Field label="Parcelas no cartão (máximo)">
             <input type="number" min={1} value={d.parcelasMax} onChange={(e) => set({ parcelasMax: num(e.target.value) || 1 })} />
+          </Field>
+          <Field
+            label="Total no parcelado (R$)"
+            hint={d.valorParcelado ? `Mostra ${d.parcelasMax}x R$ ${Math.ceil(d.valorParcelado / (d.parcelasMax || 1)).toLocaleString("pt-BR")} no card.` : "Com as taxas já somadas. Vazio = mostra o valor cheio, “com taxas da operadora”."}
+          >
+            <input inputMode="decimal" value={d.valorParcelado ? String(d.valorParcelado) : ""} onChange={(e) => set({ valorParcelado: e.target.value === "" ? 0 : num(e.target.value) })} />
+          </Field>
+        </div>
+        <Field group label="Formas de pagamento" hint="Desligadas não aparecem na proposta. Com uma só, some o seletor de abas.">
+          <div className="inline" style={{ gap: 20 }}>
+            {PAGAMENTOS.map(([id, key, label]) => {
+              const on = d[key] !== false;
+              const ligadas = PAGAMENTOS.filter(([, k]) => d[k] !== false).length;
+              return (
+                <label key={id} className="toggle small" style={{ alignItems: "center" }}>
+                  <input type="checkbox" checked={on} disabled={on && ligadas === 1} onChange={(e) => set({ [key]: e.target.checked } as Partial<CalmaV1>)} />
+                  <span>{label(d)}</span>
+                </label>
+              );
+            })}
+          </div>
+        </Field>
+        <div className="grid2">
+          <Field label="Aba que abre selecionada">
+            <select value={abaInicial(d)} onChange={(e) => set({ abaPagamento: e.target.value as CalmaV1["abaPagamento"] })}>
+              {PAGAMENTOS.filter(([, k]) => d[k] !== false).map(([id, , label]) => (
+                <option key={id} value={id}>{label(d)}</option>
+              ))}
+            </select>
+          </Field>
+          <Field group label="Domínio (R$ / ano)" hint={d.dominioIncluso ? "A proposta mostra o domínio como incluso." : "Valor aproximado, pago direto ao Registro.br."}>
+            <div className="inline" style={{ flexWrap: "nowrap", gap: 12 }}>
+              <input inputMode="decimal" value={String(d.dominio)} disabled={!!d.dominioIncluso} onChange={(e) => set({ dominio: num(e.target.value) })} />
+              <label className="toggle small" style={{ alignItems: "center", flex: "none" }}>
+                <input type="checkbox" checked={!!d.dominioIncluso} onChange={(e) => set({ dominioIncluso: e.target.checked })} />
+                <span>Incluso</span>
+              </label>
+            </div>
+          </Field>
+        </div>
+        <div className="grid2">
+          <Field label="Desconto especial (nome)" hint="Vira a tag no card. Ex.: Promocional Indicação.">
+            <input value={d.descontoNome ?? ""} placeholder="Promocional Indicação" onChange={(e) => set({ descontoNome: e.target.value })} />
+          </Field>
+          <Field
+            label="Valor do desconto"
+            hint={d.descontoValor ? `Total fica R$ ${descontoTotal(d).toLocaleString("pt-BR")} (de R$ ${d.valor.toLocaleString("pt-BR")}), riscado no card.` : "Vazio = sem desconto. Aplica no Pix, nas parcelas e no total."}
+          >
+            <div className="inline" style={{ flexWrap: "nowrap", gap: 8 }}>
+              <input inputMode="decimal" value={d.descontoValor ? String(d.descontoValor) : ""} onChange={(e) => set({ descontoValor: e.target.value === "" ? 0 : num(e.target.value) })} />
+              <select value={d.descontoTipo ?? "pct"} onChange={(e) => set({ descontoTipo: e.target.value as "pct" | "valor" })} aria-label="Tipo de desconto" style={{ width: 80, flex: "none" }}>
+                <option value="pct">%</option>
+                <option value="valor">R$</option>
+              </select>
+            </div>
           </Field>
         </div>
       </Section>
@@ -391,6 +463,14 @@ function CalmaForm({ d, set, library }: { d: CalmaV1; set: (p: Partial<CalmaV1>)
         <p className="hint" style={{ margin: 0 }}>
           Valores por mês. “Anual” é o valor mensal pagando o ano à vista; “Mensal” é cobrando mês a mês. Sem valor mensal, a proposta não mostra o seletor Mensal/Anual.
         </p>
+        {d.planos.some((p) => (p[3] ?? 0) > 0) && (
+          <Field label="Período que abre selecionado">
+            <select value={d.cicloCloud ?? "anual"} onChange={(e) => set({ cicloCloud: e.target.value as "anual" | "mensal" })} style={{ maxWidth: 240 }}>
+              <option value="anual">Anual</option>
+              <option value="mensal">Mensal</option>
+            </select>
+          </Field>
+        )}
         <Rows
           items={d.planos}
           onChange={(planos) => set({ planos })}

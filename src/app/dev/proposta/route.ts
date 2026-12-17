@@ -8,6 +8,22 @@ export async function GET(req: Request) {
   const data: Record<string, unknown> = { cliente: q.get("cliente") ?? "Cliente Teste" };
   if (q.get("semCloud") === "1") data.mostrarCloud = false;
   if (q.get("forma")) data.formaSemJuros = q.get("forma");
+  if (q.get("pag")) { // ?pag=pix,parcelado (formas ligadas)
+    const on = q.get("pag")!.split(",");
+    data.mostrarPix = on.includes("pix");
+    data.mostrarSemJuros = on.includes("semjuros");
+    data.mostrarParcelado = on.includes("parcelado");
+  }
+  if (q.get("aba")) data.abaPagamento = q.get("aba");
+  if (q.get("vp")) data.valorParcelado = Number(q.get("vp"));
+  if (q.get("dominioIncluso") === "1") data.dominioIncluso = true;
+  if (q.get("ciclo")) data.cicloCloud = q.get("ciclo");
+  if (q.get("desc")) { // ?desc=10 (%) ou ?desc=500r (R$)
+    const v = q.get("desc")!;
+    data.descontoValor = parseFloat(v);
+    data.descontoTipo = v.endsWith("r") ? "valor" : "pct";
+    data.descontoNome = q.get("descNome") ?? "Promocional Indicação";
+  }
   if (q.get("cases") === "1") {
     const img = (n: number) => (n % 2 ? "/assets/vivi-tavares.jpg" : "/assets/giovanni-fonseca.jpg");
     data.mostrarCases = true;
