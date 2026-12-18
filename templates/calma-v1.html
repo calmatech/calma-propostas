@@ -312,6 +312,7 @@ a.cframe:hover,button.cframe:hover{transform:translateY(-4px);box-shadow:0 20px 
 .billing button{font:500 14px var(--sans);color:var(--night-muted);background:transparent;border:0;border-radius:999px;padding:10px 20px;cursor:pointer;transition:background .3s,color .3s}
 .billing button[aria-selected="true"]{background:var(--night-ink);color:var(--night)}
 .billing[hidden]{display:none}
+@media (max-width:760px){.billing{display:flex;width:fit-content;margin-left:auto;margin-right:auto}} /* celular: Mensal | Anual centralizado */
 .billing:not([hidden]) + .plans{margin-top:20px}
 .plans[data-cycle="anual"] .m,.plans[data-cycle="mensal"] .y{display:none}
 .plan .bill{margin-top:14px;padding-top:14px;border-top:1px solid var(--night-line)}
